@@ -1,8 +1,8 @@
-# AI Infra Lexicon · 人工智能基础设施词典
+# AI Infra Mini Wiki
 
-一本克制、以第一性原理为导向的 AI Infrastructure 精选小维基，参考 [Anthropic Research](https://www.anthropic.com/research) 的暖米白纸感 + 衬线学术排版风格。
+一本克制、以第一性原理为导向的 AI Infra 精选小维基，参考 [Anthropic Research](https://www.anthropic.com/research) 的暖米白纸感 + 衬线学术排版风格。
 
-**在线访问**：`https://xiaono1.github.io/ai-infra-lexicon/`
+**在线访问**：`https://xiaono1.github.io/ai-infra-mini-wiki/`
 
 ## 收录范围（41 个精选核心词条 · 7 大领域）
 

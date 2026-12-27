@@ -57,10 +57,10 @@ export function HomePage() {
           <span>CURATED REFERENCE · EDITION 2026</span>
         </div>
         <h1 className="hero-title">
-          AI Infra 词典
+          AI Infra Mini Wiki
         </h1>
         <p className="hero-subtitle">
-          一本面向大模型训练与推理基础设施的精选小维基。略去入门常识与冷门论文代号，系统收录真正决定算力利用率、显存墙、通信拓扑与架构演进的高频核心概念。
+          一本面向大模型训练与推理的 AI Infra 精选小维基。略去入门常识与冷门论文代号，系统收录真正决定算力利用率、显存墙、通信拓扑与架构演进的高频核心概念。
         </p>
 
         <div className="hero-controls">

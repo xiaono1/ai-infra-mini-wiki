@@ -20,7 +20,7 @@ const run = (cmd) => execSync(cmd, { cwd: distDir, stdio: 'inherit' });
 
 run('git init -b gh-pages');
 run('git add -A');
-run('git commit -m "deploy: publish AI Infra Lexicon to GitHub Pages"');
+run('git commit -m "deploy: publish AI Infra Mini Wiki to GitHub Pages"');
 run(`git push -f "${remoteUrl}" gh-pages`);
 
 fs.rmSync(tempGit, { recursive: true, force: true });

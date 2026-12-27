@@ -5,7 +5,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
 }
 
-export const GITHUB_REPO_URL = 'https://github.com/xiaono1/ai-infra-lexicon';
+export const GITHUB_REPO_URL = 'https://github.com/xiaono1/ai-infra-mini-wiki';
 
 export function Header({ onOpenSearch }: HeaderProps) {
   const { pathname } = useLocation();
@@ -16,12 +16,11 @@ export function Header({ onOpenSearch }: HeaderProps) {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to="/" className="brand-link" aria-label="AI Infra Lexicon 首页">
+        <Link to="/" className="brand-link" aria-label="AI Infra Mini Wiki 首页">
           <span className="brand-mark">
             <span className="brand-dot" aria-hidden="true" />
-            AI Infra Lexicon
+            AI Infra Mini Wiki
           </span>
-          <span className="brand-sub">人工智能基础设施词典</span>
         </Link>
 
         <nav className="header-nav" aria-label="主导航">

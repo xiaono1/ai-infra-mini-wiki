@@ -8,12 +8,12 @@ export function AboutPage() {
       <div className="about-wrapper">
         <div className="hero-eyebrow">EDITORIAL NOTE</div>
         <h1 className="article-title" style={{ marginBottom: 20 }}>
-          关于 AI Infra Lexicon
+          关于 AI Infra Mini Wiki
         </h1>
 
         <div className="prose">
           <p>
-            <strong>AI Infra Lexicon（人工智能基础设施词典）</strong> 是一本克制、以第一性原理为导向的小型维基百科，目前收录{' '}
+            <strong>AI Infra Mini Wiki</strong> 是一本克制、以第一性原理为导向的 AI Infra 精选小维基，目前收录{' '}
             <strong>{ALL_TERMS.length}</strong> 个跨越 <strong>{CATEGORIES.length}</strong>{' '}
             大领域的核心词条。
           </p>

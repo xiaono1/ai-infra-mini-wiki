@@ -40,9 +40,9 @@ export function App() {
           <div className="container footer-inner">
             <div>
               <span style={{ fontFamily: 'var(--font-serif)', color: 'var(--ink-primary)' }}>
-                AI Infra Lexicon
+                AI Infra Mini Wiki
               </span>{' '}
-              · 以第一性原理梳理人工智能基础设施核心概念
+              · 以第一性原理梳理 AI Infra 核心概念
             </div>
             <div style={{ display: 'flex', gap: 18 }}>
               <a
