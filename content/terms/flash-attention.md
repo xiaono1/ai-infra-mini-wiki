@@ -28,13 +28,13 @@ references:
 
 ## 核心原理
 
-**FlashAttention** 是一款典型的 **IO-Aware（访存感知）** 融合算子，核心由两大数学与系统技巧构成：
+**FlashAttention**是一款典型的**IO-Aware（访存感知）** 融合算子，核心由两大数学与系统技巧构成：
 
 ### 1. 分块计算（Tiling）+ 在线 Softmax（Online Softmax）
 
 将 $Q, K, V$ 沿序列维度切分成足以完整塞进高速片上 SRAM 的小块（Tile，如 $B_r \times d$ 与 $B_c \times d$）。外层循环加载一个 $Q$ 块常驻 SRAM，内层流式遍历所有 $K, V$ 块：
 - 难点在于 Softmax 需要整行的最大值 $m$ 和指数和 $\ell$ 才能归一化；
-- **Online Softmax** 在遍历第 $j$ 个 $K, V$ 块时，动态维护当前局部最大值 $m_{\text{new}} = \max(m_{\text{old}}, \tilde{m}_j)$ 与修正分母 $\ell_{\text{new}}$，用缩放因子 $e^{m_{\text{old}} - m_{\text{new}}}$ 对此前已累加的输出块 $O$ 进行**精确在线重缩放（Rescaling）**：
+- **Online Softmax**在遍历第 $j$ 个 $K, V$ 块时，动态维护当前局部最大值 $m_{\text{new}} = \max(m_{\text{old}}, \tilde{m}_j)$ 与修正分母 $\ell_{\text{new}}$，用缩放因子 $e^{m_{\text{old}} - m_{\text{new}}}$ 对此前已累加的输出块 $O$ 进行**精确在线重缩放（Rescaling）**：
 
 $$O_{\text{new}} = \text{diag}(\ell_{\text{new}})^{-1}\Big(\text{diag}(\ell_{\text{old}}) e^{m_{\text{old}} - m_{\text{new}}} O_{\text{old}} + e^{\tilde{m}_j - m_{\text{new}}} \tilde{P}_j V_j\Big)$$
 
@@ -47,7 +47,7 @@ $$O_{\text{new}} = \text{diag}(\ell_{\text{new}})^{-1}\Big(\text{diag}(\ell_{\te
 ### 3. 从 FA1 到 FA2 与 FA3 的演进
 
 - **FlashAttention-2**：减少非矩阵乘（Non-matmul）操作开销、反转循环顺序改为沿序列长度并行（长序列下吃满所有 SM）、优化 Warp 间任务切分避免共享内存通信，在 A100 上把算力利用率推至 ~70%。
-- **FlashAttention-3（面向 Hopper H100/H800）**：利用 **Warp Specialization **（部分 Warp 专职通过 TMA 硬件引擎异步搬运数据，部分 Warp 专职 WGMMA 矩阵计算，与 Softmax 流水线重叠）以及块级 [[mixed-precision-fp8|FP8]] 计算，逼近 Hopper 75%–85% 理论算力峰值。
+- **FlashAttention-3（面向 Hopper H100/H800）**：利用**Warp Specialization**（部分 Warp 专职通过 TMA 硬件引擎异步搬运数据，部分 Warp 专职 WGMMA 矩阵计算，与 Softmax 流水线重叠）以及块级 [[mixed-precision-fp8|FP8]] 计算，逼近 Hopper 75%–85% 理论算力峰值。
 
 ## 工程权衡与实践
 

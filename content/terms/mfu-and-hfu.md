@@ -28,7 +28,7 @@ MFU 衡量的是：**系统实际产出的“理论最小必需模型计算吞�
 
 $$\text{MFU} = \frac{\text{Observed Tokens/sec} \times \text{Model FLOPs per Token}}{N_{\text{GPU}} \times \text{Peak Hardware FLOPs/sec}}$$
 
-对于参数量为 $N$ 的稠密 Transformer（排除 Embedding），常规不计激活重计算时，每个 Token 的标准训练计算量遵循著名的 **$6N$ 近似法则 **（前向 $2N$，反向输入梯度 $2N$ + 权重梯度 $2N$）；若计入自注意力与长上下文二次项（序列长度 $S$、层数 $L$、隐藏维 $d$，或 $n_h d_h$）：
+对于参数量为 $N$ 的稠密 Transformer（排除 Embedding），常规不计激活重计算时，每个 Token 的标准训练计算量遵循著名的 **$6N$ 近似法则**（前向 $2N$，反向输入梯度 $2N$ + 权重梯度 $2N$）；若计入自注意力与长上下文二次项（序列长度 $S$、层数 $L$、隐藏维 $d$，或 $n_h d_h$）：
 
 $$\text{Model FLOPs per Token} \approx 6N + 12 \cdot L \cdot S \cdot d \quad (\text{精确公式还会扣除因果掩码一半注意力})$$
 

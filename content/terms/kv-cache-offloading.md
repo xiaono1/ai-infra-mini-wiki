@@ -17,7 +17,7 @@ references:
 
 ## 为什么需要它
 
-在多轮对话、复杂 Agent 循环和超长文档问答场景中，[[prefix-caching|Prefix Caching]] 可以省去海量重复 Prefill 算力。但现实的硬约束在于：**GPU HBM 是整个数据中心最昂贵、容量最小的存储介质 **（单卡通常仅 80–141 GB，扣除权重和激活后留给 KV Cache 的空间有限）。
+在多轮对话、复杂 Agent 循环和超长文档问答场景中，[[prefix-caching|Prefix Caching]] 可以省去海量重复 Prefill 算力。但现实的硬约束在于：**GPU HBM 是整个数据中心最昂贵、容量最小的存储介质**（单卡通常仅 80–141 GB，扣除权重和激活后留给 KV Cache 的空间有限）。
 
 当线上同时活跃成千上万个长会话时，一个用户停顿 2 分钟思考再发下一轮消息，他上一轮辛辛苦苦算出的几十万 Token KV Cache 早就因为 HBM 容量不足被 LRU 淘汰掉了——下一轮又不得不重新消耗昂贵的 GPU 算力重算一遍 Prefill。
 
@@ -36,11 +36,11 @@ Tier 3: 集群分布式内存池 / 本地 NVMe SSD (容量数十至数百 TB, �
 ### 什么时候“从低速层加载 KV”比“在 GPU 上重新 Prefill”更划算？
 
 这是一个可以直接用第一性原理算清的盈亏平衡点：
-- **重算 Prefill 的耗时**随上下文长度呈**超线性/二次增长 **（尤其长上下文 Attention 项），并且会抢占宝贵的 GPU 算力、推高电费与卡数成本；
+- **重算 Prefill 的耗时**随上下文长度呈**超线性/二次增长**（尤其长上下文 Attention 项），并且会抢占宝贵的 GPU 算力、推高电费与卡数成本；
 - **从主机 DRAM / RDMA 池加载 KV 的耗时**仅随长度**线性增长**，且几乎不消耗 GPU Tensor Core 算力！
 
 对于采用 [[gqa-and-mla|GQA 或 MLA]] 架构的现代模型，每 Token KV Cache 极其轻小（如 DeepSeek-V3 MLA 单 Token 仅约 70 KB，Llama 3 70B GQA 仅 320 KB）：
-- 32K Token 的 MLA KV Cache 总计约 **2.2 GB**；通过 50 GB/s 的 PCIe Gen5 或 400G RDMA 加载仅需 **~45 毫秒**，远快于重新跑一遍 32K Prefill（数秒级），且完全解放了 GPU 算力！
+- 32K Token 的 MLA KV Cache 总计约 **2.2 GB**；通过 50 GB/s 的 PCIe Gen5 或 400G RDMA 加载仅需**~45 毫秒**，远快于重新跑一遍 32K Prefill（数秒级），且完全解放了 GPU 算力！
 
 ## 工程权衡与实践
 

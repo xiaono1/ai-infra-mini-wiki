@@ -19,7 +19,7 @@ references:
 
 一台机器跑 100 步测出 55% 的 [[mfu-and-hfu|MFU]]，并不代表你在 10,000 张卡上连续跑两个月还能保持 55% 的效率。
 
-在万卡规模下，硬件故障从“偶发意外”变成了“必然常态”：假设单张 GPU 平均无故障时间（MTBF）高达 5 年，16,000 张卡组成的同步训练作业平均每 **2–3 小时** 就会遇到一次 HBM 不可纠正 ECC 错误、光模块闪断、NVLink 掉卡、散热降频或主机宕机！每一次掉卡都会打断整个 [[gang-scheduling|成组调度]] 作业，造成排查、踢除坏节点、拉起备用节点、加载上一个 Checkpoint 以及**重跑上次保存之后所有丢失 Step** 的巨大浪费。
+在万卡规模下，硬件故障从“偶发意外”变成了“必然常态”：假设单张 GPU 平均无故障时间（MTBF）高达 5 年，16,000 张卡组成的同步训练作业平均每 **2–3 小时**就会遇到一次 HBM 不可纠正 ECC 错误、光模块闪断、NVLink 掉卡、散热降频或主机宕机！每一次掉卡都会打断整个 [[gang-scheduling|成组调度]] 作业，造成排查、踢除坏节点、拉起备用节点、加载上一个 Checkpoint 以及**重跑上次保存之后所有丢失 Step** 的巨大浪费。
 
 ## 核心原理：训练与推理中的双重视角
 
@@ -33,7 +33,7 @@ $$\text{Goodput (ETTR)} = \frac{T_{\text{productive\_steps}}}{T_{\text{wall\_clo
 - **故障检测与定位时间（MTTD）**：等待 [[nccl|NCCL]] Watchdog 超时、自动健康巡检隔离故障节点；
 - **作业重启与初始化时间（MTTR）**：重新调度容器、建链 NCCL ProcessGroup、重新加载海量数据加载器状态；
 - **回滚重算损失（Wasted Work）**：从故障时刻回退到最近一次 [[async-checkpointing|Checkpoint]] 之间白跑的所有 Step；
-- **同步保存 Checkpoint 的停顿时间 **（若未做异步保存）。
+- **同步保存 Checkpoint 的停顿时间**（若未做异步保存）。
 
 因此，万卡集群的真实产出公式是：
 
@@ -41,7 +41,7 @@ $$\text{Effective MFU} = \text{Steady-State MFU} \times \text{Goodput (ETTR)}$$
 
 ### 2. 在线推理 Goodput（SLA-Constrained Throughput）
 
-在推理服务（如 DistServe / [[prefill-decode-disaggregation|PD 分离]] 论文）中，**Serving Goodput** 指的是：**同时满足预设 [[ttft-tpot-itl|TTFT 与 TPOT 延迟 SLA 约束]] 的最大有效每秒请求数（QPS）或每秒 Token 数**。一味把 Batch 拉大虽然能让原始 Throughput 变漂亮，但一旦延迟超过用户可忍受的 SLA 阈值，超标请求的产出在 Goodput 口径下全部归零。
+在推理服务（如 DistServe / [[prefill-decode-disaggregation|PD 分离]] 论文）中，**Serving Goodput**指的是：**同时满足预设 [[ttft-tpot-itl|TTFT 与 TPOT 延迟 SLA 约束]] 的最大有效每秒请求数（QPS）或每秒 Token 数**。一味把 Batch 拉大虽然能让原始 Throughput 变漂亮，但一旦延迟超过用户可忍受的 SLA 阈值，超标请求的产出在 Goodput 口径下全部归零。
 
 ## 工程权衡与实践
 

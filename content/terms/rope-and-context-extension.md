@@ -48,5 +48,5 @@ $$(R_m q)^\top (R_n k) = q^\top R_{n-m} k$$
 
 - **KV Cache 必须存储 RoPE 之后的 Key 吗？**
   - 常规推理引擎在写入 [[kv-cache|KV Cache]] 前已完成 RoPE 旋转，因此缓存中的 Key 绑定了绝对位置 $m$。这直接影响 [[prefix-caching|Prefix Caching]] 的复用约束：只有从第 0 个 Token 起完全一致的前缀才能直接命中缓存；若想复用文档中间某一段（非前缀位置），需缓存未旋转的 Key（Pre-RoPE KV）并在复用时重新施加新位置旋转。
-- **与 MLA 的耦合**：如 [[gqa-and-mla|GQA & MLA]] 所述，RoPE 矩阵位于 $q^\top$ 和 $k$ 之间，阻断了低秩矩阵吸收，因此 DeepSeek 采用 **Decoupled RoPE** 将携带位置信息的极小维度拆离出来。
+- **与 MLA 的耦合**：如 [[gqa-and-mla|GQA & MLA]] 所述，RoPE 矩阵位于 $q^\top$ 和 $k$ 之间，阻断了低秩矩阵吸收，因此 DeepSeek 采用**Decoupled RoPE** 将携带位置信息的极小维度拆离出来。
 - **融合算子**：RoPE 属于典型的逐元素访存密集操作，生产框架普遍将其与 QKV 投影或 Reshape-and-Cache 融合为单个 [[kernel-fusion|Fused Kernel]] 以消除额外 HBM 读写。

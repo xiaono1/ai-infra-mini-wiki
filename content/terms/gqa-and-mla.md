@@ -23,20 +23,10 @@ references:
 
 ## 核心原理
 
-从 MHA 到 MQA、GQA 再到 MLA，本质上是在**注意力容量**与 **KV Cache 字节数** 之间寻找更优的帕累托前沿：
+从 MHA 到 MQA、GQA 再到 MLA，本质上是在**注意力容量**与**KV Cache 字节数** 之间寻找更优的帕累托前沿：
 
-```text
-MHA:  Q1 Q2 Q3 Q4    (每个 Q 头独立拥有 K/V)
-      |  |  |  |
-      K1 K2 K3 K4
-
-GQA:  Q1 Q2  Q3 Q4   (每 G 个 Q 头共享一组 K/V)
-       \ /    \ /
-       KV1    KV2
-
-MLA:  h_t ──(低秩压缩 W_DKV)──► c_t^{KV}  [仅缓存极小的潜在向量]
-                                   │
-                       推理时通过矩阵吸收与 W_Q 合并
+```diagram
+gqa-mla
 ```
 
 ### 1. MQA 与 GQA（共享头策略）

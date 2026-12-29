@@ -35,7 +35,7 @@ $$\text{KV Cache Size} = 2 \times L \times n_{kv} \times d_h \times S \times b_{
 **直观量级示例（Llama 3 70B，BF16，采用 8 组 GQA）**：
 - $L=80, n_{kv}=8, d_h=128, b=2$；
 - 单个 Token 占 $2 \times 80 \times 8 \times 128 \times 2 = 327,680\text{ B} \approx 320\text{ KB}$；
-- 一条 32K 上下文请求就消耗约 **10 GB** 显存；若在线并发 32 条这样的长请求，仅 KV Cache 就高达 **320 GB**，远超模型本身权重（140 GB）！
+- 一条 32K 上下文请求就消耗约 **10 GB**显存；若在线并发 32 条这样的长请求，仅 KV Cache 就高达**320 GB**，远超模型本身权重（140 GB）！
 
 ## 工程权衡与实践
 
@@ -48,4 +48,4 @@ KV Cache 是整个 AI 推理基础设施的核心矛盾所在，几乎所有现�
 3. **跨请求复用与分级存储**：
    - 多轮对话与相同 System Prompt 可通过 [[prefix-caching|Prefix Caching]] 零拷贝共享 KV Block；
    - 超大并发或长会话冷数据可通过 [[kv-cache-offloading|KV Cache Offloading]] 异步换出至主机 DRAM 或 NVMe SSD。
-4. **带宽墙本质**：在 Decode 阶段，每生成 1 个 Token 必须把整个 Batch 的 KV Cache 从 HBM 读入片上计算单元，使其成为典型的 **Memory-bandwidth bound** 负载（见 [[roofline-model|Roofline 模型]]）。
+4. **带宽墙本质**：在 Decode 阶段，每生成 1 个 Token 必须把整个 Batch 的 KV Cache 从 HBM 读入片上计算单元，使其成为典型的**Memory-bandwidth bound** 负载（见 [[roofline-model|Roofline 模型]]）。

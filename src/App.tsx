@@ -4,6 +4,7 @@ import { Header, GITHUB_REPO_URL } from './components/Header';
 import { SearchModal } from './components/SearchModal';
 import { HomePage } from './pages/HomePage';
 import { TermPage } from './pages/TermPage';
+import { PathsPage } from './pages/PathsPage';
 import { GraphPage } from './pages/GraphPage';
 import { AboutPage } from './pages/AboutPage';
 
@@ -31,6 +32,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/term/:slug" element={<TermPage />} />
+            <Route path="/paths" element={<PathsPage />} />
             <Route path="/graph" element={<GraphPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<HomePage />} />

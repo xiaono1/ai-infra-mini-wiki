@@ -27,14 +27,8 @@ $$T_{\text{total}} \approx \max(T_{\text{comp}},\, T_{\text{comm}})$$
 
 GPU 硬件支持在不同 **CUDA Stream** 上并发调度计算内核与通信传输。根据并行维度的不同，重叠粒度由粗到细分为三层：
 
-```text
-串行执行 (无重叠):
-Compute Stream: [=== Layer 1 ===]            [=== Layer 2 ===]
-Comm Stream:                      [== Comm ==]                 [== Comm ==]
-
-通信计算重叠 (流水线隐藏):
-Compute Stream: [=== Layer 1 ===][=== Layer 2 ===][=== Layer 3 ===]
-Comm Stream:             [== Prefetch L2 ==][== Prefetch L3 ==]
+```diagram
+comm-comp-overlap
 ```
 
 ### 1. 粗粒度层间重叠（DP / FSDP / PP）
@@ -58,4 +52,4 @@ Comm Stream:             [== Prefetch L2 ==][== Prefetch L3 ==]
 
 - **SM 争抢（Interference）**：正如 [[nccl|NCCL]] 词条所述，当通信内核需要借用 GPU SM 来搬运/归约数据时，重叠期间 GEMM 能用的 SM 变少，会导致原本 10 ms 的计算变慢成 11.5 ms（即并非免费的完美隐藏）。因此需要精准控制通信占用 SM 数（如 DeepSeek-V3 定制将 132 个 SM 中的 20 个专门分配给通信，其余 112 个专心算矩阵）。
 - **显存换重叠**：提前预取下一层权重（FSDP Prefetch）或同时在飞两个微批（Two-Batch Overlap）都会增加**峰值显存占用**——如果显存本就濒临 OOM，过度激进的异步预取反而可能触发显存溢出或导致 CUDA 内存分配器频繁卡顿。
-- **剖析验证工具**：衡量重叠是否真正生效，不能只看端到端速度，必须通过 **PyTorch Profiler / Nsight Systems（nsys）** 查看 Compute Stream 与 NCCL Stream 的时间轴——排查是否存在意外的 Host 同步点、CPU 发射滞后或显存锁阻塞了异步流并发。
+- **剖析验证工具**：衡量重叠是否真正生效，不能只看端到端速度，必须通过**PyTorch Profiler / Nsight Systems（nsys）** 查看 Compute Stream 与 NCCL Stream 的时间轴——排查是否存在意外的 Host 同步点、CPU 发射滞后或显存锁阻塞了异步流并发。

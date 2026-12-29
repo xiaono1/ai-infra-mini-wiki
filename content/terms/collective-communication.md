@@ -44,7 +44,7 @@ All-to-All (全互换转置):
 | **`AllReduce`** | 常规 DDP 梯度同步、[[tensor-parallelism|TP]] 行切分输出合并 | $2 \cdot \frac{N-1}{N} M$ | 带宽高效；可分解为 RS + AG |
 | **`ReduceScatter`** | [[zero-and-fsdp|ZeRO-2/3 / FSDP]] 反向梯度分片归约、Megatron-SP | $\frac{N-1}{N} M$ | 通信量恰为 AllReduce 一半 |
 | **`AllGather`** | [[zero-and-fsdp|ZeRO-3 / FSDP]] 前向/反向收集完整参数、Megatron-SP | $\frac{N-1}{N} M$ | 通信量恰为 AllReduce 一半 |
-| **`All-to-All`** | [[expert-parallelism|MoE 专家并行]] Dispatch/Combine、[[context-parallelism|Ulysses CP]] | $\frac{N-1}{N} M$（每对卡互发） | **最吃网络全对分带宽**，极易在跨机交换机引发 Incast 拥塞 |
+| **`All-to-All`**| [[expert-parallelism|MoE 专家并行]] Dispatch/Combine、[[context-parallelism|Ulysses CP]] | $\frac{N-1}{N} M$（每对卡互发） |**最吃网络全对分带宽**，极易在跨机交换机引发 Incast 拥塞 |
 
 ### 算法带宽（AlgBW）vs. 总线带宽（BusBW）
 
@@ -54,7 +54,7 @@ All-to-All (全互换转置):
 
 $$\text{BusBW}_{\text{AllReduce}} = 2 \cdot \frac{N-1}{N} \cdot \frac{M}{t}$$
 
-当 $N$ 较大时系数趋近 2——这说明 **Ring AllReduce 的理想通信时间几乎不随卡数 $N$ 增加而膨胀 **（Bandwidth-optimal），只要消息体积 $M$ 够大就能吃满所有卡的带宽！
+当 $N$ 较大时系数趋近 2——这说明 **Ring AllReduce 的理想通信时间几乎不随卡数 $N$ 增加而膨胀**（Bandwidth-optimal），只要消息体积 $M$ 够大就能吃满所有卡的带宽！
 
 ## 工程权衡与实践
 

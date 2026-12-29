@@ -27,14 +27,8 @@ references:
 
 PagedAttention 将操作系统的**虚拟内存与分页（Virtual Memory & Paging）** 完整搬进 GPU 显存管理中：
 
-```text
-逻辑视角 (Request A):   [Block 0: "The"] [Block 1: "quick"] [Block 2: "brown"]
-                             │                │                 │
-Block Table 映射:        0 ──┼──► Phys #7     │                 │
-                         1 ──┼────────────────┼──► Phys #2      │
-                         2 ──┼────────────────┼─────────────────┼──► Phys #14
-                             ▼                ▼                 ▼
-物理显存池 (HBM):       [ #0 ][ #1 ][ #2: quick ] ... [ #7: The ] ... [ #14: brown ]
+```diagram
+paged-attention
 ```
 
 1. **按块分配（KV Block）**：将 GPU 剩余显存预先划分为统一的物理显存块池，每个块固定容纳 $B$ 个 Token（如 $B=16$ 或 $32$）的 K/V 数据。
@@ -44,6 +38,6 @@ Block Table 映射:        0 ──┼──► Phys #7     │                 
 
 ## 工程权衡与实践
 
-- **显存利用率跃升**：内部碎片被严格限制在每条请求的最后一个未满块内（平均仅 $B/2$ 个 Token），外部碎片归零，有效 KV 显存利用率接近 **96%+**，使系统可承载的 [[continuous-batching|连续批处理]] 并发数提升 2×–4×。
-- **Block Size $B$ 的权衡**：$B$ 太小（如 4）会导致 Block Table 寻址开销变大、访存不连续及 Tensor Core 块对齐不佳；$B$ 太大（如 128）则尾部碎片与前缀匹配粒度变粗。生产中普遍选取 **16、32 或 64 **（FlashAttention-2/3 Paged Kernel 对 16/64 块高度优化）。
+- **显存利用率跃升**：内部碎片被严格限制在每条请求的最后一个未满块内（平均仅 $B/2$ 个 Token），外部碎片归零，有效 KV 显存利用率接近**96%+**，使系统可承载的 [[continuous-batching|连续批处理]] 并发数提升 2×–4×。
+- **Block Size $B$ 的权衡**：$B$ 太小（如 4）会导致 Block Table 寻址开销变大、访存不连续及 Tensor Core 块对齐不佳；$B$ 太大（如 128）则尾部碎片与前缀匹配粒度变粗。生产中普遍选取**16、32 或 64**（FlashAttention-2/3 Paged Kernel 对 16/64 块高度优化）。
 - **抢占与换出（Preemption / Swap）**：由于显存是按需动态增长的，当高并发导致物理块耗尽时，调度器需要选择低优先级请求将其物理块换出至 CPU 内存（Swap）或直接丢弃后续重算（Recompute）。

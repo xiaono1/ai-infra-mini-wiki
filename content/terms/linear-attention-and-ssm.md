@@ -18,8 +18,8 @@ references:
 ## 为什么需要它
 
 标准 Softmax 注意力有两个根深蒂固的硬件痛点：
-1. **训练/Prefill 计算量随长度平方增长 **（$O(N^2)$），百万级上下文成本极高；
-2. **解码期 [[kv-cache|KV Cache]] 随长度线性膨胀 **（$O(N)$），即使使用 [[gqa-and-mla|GQA / MLA]]，超长上下文依然会让显存与带宽不堪重负。
+1. **训练/Prefill 计算量随长度平方增长**（$O(N^2)$），百万级上下文成本极高；
+2. **解码期 [[kv-cache|KV Cache]] 随长度线性膨胀**（$O(N)$），即使使用 [[gqa-and-mla|GQA / MLA]]，超长上下文依然会让显存与带宽不堪重负。
 
 线性注意力（Linear Attention）与现代选择性状态空间模型（SSM，如 Mamba、RWKV、DeltaNet）试图打破这一限制：把全部历史上下文压缩进一个**固定尺寸的矩阵状态 $S_t$**，让推理每一步的计算与访存开销都与上下文长度无关（$O(1)$）。
 
@@ -50,5 +50,5 @@ Mamba-2 的 SSD（Structured State Space Duality）理论进一步证明，带�
 ## 工程权衡与实践
 
 - **召回能力短板（Recall Gap）**：由于固定维度状态 $S_t$ 是有损压缩，纯线性/SSM 模型在“大海捞针（Needle-in-a-Haystack）”精确拷贝、超长精确索引检索任务上仍弱于全注意力。
-- **工程主流趋向混合架构（Hybrid Architecture）**：工业界（如 Jamba、MiniMax-01、Qwen3-Next、Bamba）普遍采用 **线性注意力/SSM 层与少量全 Softmax 注意力层交替堆叠 **（如 3:1 或 7:1 比例），用 1/4–1/8 的 KV Cache 开销换取接近全注意力的精确检索能力。
+- **工程主流趋向混合架构（Hybrid Architecture）**：工业界（如 Jamba、MiniMax-01、Qwen3-Next、Bamba）普遍采用**线性注意力/SSM 层与少量全 Softmax 注意力层交替堆叠**（如 3:1 或 7:1 比例），用 1/4–1/8 的 KV Cache 开销换取接近全注意力的精确检索能力。
 - **推理引擎适配挑战**：传统推理引擎的 [[paged-attention|PagedAttention]] 和 [[prefix-caching|Prefix Caching]] 都是围绕可追加的 KV Block 设计的；而线性层的状态 $S_t$ 是原地覆写的（In-place update），因此支持前缀缓存与 [[speculative-decoding|投机解码]] 回滚时，需要为状态维护显式的 Checkpoint / Snapshot 池。

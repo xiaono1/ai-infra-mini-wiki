@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { isValidElement, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, ExternalLink, Pencil } from 'lucide-react';
 import { ALL_TERMS, TERM_MAP, slugifyHeading } from '../data/terms';
 import { CATEGORY_MAP } from '../data/categories';
+import { READING_PATHS, READING_PATH_MAP } from '../data/paths';
+import { markTermRead } from '../data/progress';
 import { WikiLink } from '../components/WikiLink';
+import { TermDiagram } from '../components/diagrams/TermDiagram';
 import { GITHUB_REPO_URL } from '../components/Header';
 
 function extractText(node: ReactNode): string {
@@ -21,12 +24,17 @@ function extractText(node: ReactNode): string {
 
 export function TermPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const activePathId = searchParams.get('path');
   const term = slug ? TERM_MAP[slug] : undefined;
   const [activeHeading, setActiveHeading] = useState<string>('');
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [slug]);
+    if (term) {
+      markTermRead(term.slug);
+    }
+  }, [slug, term]);
 
   useEffect(() => {
     if (!term || term.headings.length === 0) return;
@@ -50,6 +58,28 @@ export function TermPage() {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
+  }, [term]);
+
+  const pathContext = useMemo(() => {
+    if (!term || !activePathId) return null;
+    const path = READING_PATH_MAP[activePathId];
+    if (!path) return null;
+    const stepIndex = path.steps.findIndex((s) => s.slug === term.slug);
+    if (stepIndex === -1) return null;
+    const prevStep = stepIndex > 0 ? path.steps[stepIndex - 1] : null;
+    const nextStep = stepIndex < path.steps.length - 1 ? path.steps[stepIndex + 1] : null;
+    return {
+      path,
+      stepIndex,
+      currentStep: path.steps[stepIndex],
+      prevTerm: prevStep ? TERM_MAP[prevStep.slug] : null,
+      nextTerm: nextStep ? TERM_MAP[nextStep.slug] : null,
+    };
+  }, [term, activePathId]);
+
+  const containingPaths = useMemo(() => {
+    if (!term) return [];
+    return READING_PATHS.filter((p) => p.steps.some((s) => s.slug === term.slug));
   }, [term]);
 
   const { prevTerm, nextTerm, relatedTerms, backlinkTerms } = useMemo(() => {
@@ -97,6 +127,53 @@ export function TermPage() {
     <div className="container">
       <div className="article-layout">
         <article>
+          {/* Contextual Reading Path Banner */}
+          {pathContext && (
+            <div className="term-path-banner" aria-label="当前专题阅读路线">
+              <div className="term-path-info">
+                <div className="term-path-kicker">
+                  <Compass size={12} />
+                  <span>
+                    PATH {pathContext.path.number} · 第 {pathContext.stepIndex + 1} / {pathContext.path.steps.length} 步
+                  </span>
+                  <Link
+                    to={`/paths#${pathContext.path.id}`}
+                    style={{ textDecoration: 'underline', textUnderlineOffset: 2, color: 'var(--ink-muted)' }}
+                  >
+                    总览路线
+                  </Link>
+                </div>
+                <div className="term-path-name">{pathContext.path.title}</div>
+                <div className="term-path-note">{pathContext.currentStep.note}</div>
+              </div>
+
+              <div className="term-path-controls">
+                {pathContext.prevTerm && (
+                  <Link
+                    to={`/term/${pathContext.prevTerm.slug}?path=${pathContext.path.id}`}
+                    className="term-path-btn"
+                  >
+                    <ArrowLeft size={13} />
+                    上一步
+                  </Link>
+                )}
+                {pathContext.nextTerm ? (
+                  <Link
+                    to={`/term/${pathContext.nextTerm.slug}?path=${pathContext.path.id}`}
+                    className="term-path-btn primary"
+                  >
+                    下一步：{pathContext.nextTerm.title}
+                    <ArrowRight size={13} />
+                  </Link>
+                ) : (
+                  <Link to={`/paths#${pathContext.path.id}`} className="term-path-btn primary">
+                    完成本路线 · 返回总览
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Breadcrumb */}
           <nav className="breadcrumb" aria-label="面包屑导航">
             <Link to="/">词典索引</Link>
@@ -183,6 +260,18 @@ export function TermPage() {
                   const id = slugifyHeading(extractText(children));
                   return <h3 id={id}>{children}</h3>;
                 },
+                pre: ({ children }) => {
+                  const child = Array.isArray(children) ? children[0] : children;
+                  if (
+                    isValidElement<{ className?: string; children?: ReactNode }>(child) &&
+                    typeof child.props.className === 'string' &&
+                    child.props.className.includes('language-diagram')
+                  ) {
+                    const diagramId = extractText(child.props.children).trim();
+                    return <TermDiagram id={diagramId} />;
+                  }
+                  return <pre>{children}</pre>;
+                },
                 a: ({ href, children }) => {
                   if (href && href.startsWith('wiki://')) {
                     const targetSlug = href.replace('wiki://', '');
@@ -234,23 +323,60 @@ export function TermPage() {
             </section>
           )}
 
-          {/* Previous / Next Navigation */}
-          <nav className="article-footer-nav" aria-label="相邻词条">
-            {prevTerm ? (
-              <Link to={`/term/${prevTerm.slug}`} className="pager-card">
-                <span className="pager-label">← 上一条（按字母序）</span>
-                <span className="pager-title">{prevTerm.title}</span>
-              </Link>
-            ) : (
-              <div />
-            )}
-            {nextTerm && (
-              <Link to={`/term/${nextTerm.slug}`} className="pager-card next">
-                <span className="pager-label">下一条（按字母序） →</span>
-                <span className="pager-title">{nextTerm.title}</span>
-              </Link>
-            )}
-          </nav>
+          {/* Previous / Next Navigation (follows Reading Path if active) */}
+          {pathContext ? (
+            <nav className="article-footer-nav" aria-label="专题路线上下步">
+              {pathContext.prevTerm ? (
+                <Link
+                  to={`/term/${pathContext.prevTerm.slug}?path=${pathContext.path.id}`}
+                  className="pager-card"
+                >
+                  <span className="pager-label">
+                    ← 专题路线第 {pathContext.stepIndex} 步
+                  </span>
+                  <span className="pager-title">{pathContext.prevTerm.title}</span>
+                </Link>
+              ) : (
+                <Link to={`/paths#${pathContext.path.id}`} className="pager-card">
+                  <span className="pager-label">← 返回专题路线</span>
+                  <span className="pager-title">{pathContext.path.title}</span>
+                </Link>
+              )}
+              {pathContext.nextTerm ? (
+                <Link
+                  to={`/term/${pathContext.nextTerm.slug}?path=${pathContext.path.id}`}
+                  className="pager-card next"
+                >
+                  <span className="pager-label">
+                    专题路线第 {pathContext.stepIndex + 2} 步 →
+                  </span>
+                  <span className="pager-title">{pathContext.nextTerm.title}</span>
+                </Link>
+              ) : (
+                <Link to={`/paths#${pathContext.path.id}`} className="pager-card next">
+                  <span className="pager-label">路线已读完 →</span>
+                  <span className="pager-title">查看其余专题路线</span>
+                </Link>
+              )}
+            </nav>
+          ) : (
+            <nav className="article-footer-nav" aria-label="相邻词条">
+              {prevTerm ? (
+                <Link to={`/term/${prevTerm.slug}`} className="pager-card">
+                  <span className="pager-label">← 上一条（按字母序）</span>
+                  <span className="pager-title">{prevTerm.title}</span>
+                </Link>
+              ) : (
+                <div />
+              )}
+              {nextTerm && (
+                <Link to={`/term/${nextTerm.slug}`} className="pager-card next">
+                  <span className="pager-label">下一条（按字母序） →</span>
+                  <span className="pager-title">{nextTerm.title}</span>
+                </Link>
+              )}
+            </nav>
+          )}
 
           <div className="edit-github-bar">
             <span>词条源码：content/terms/{term.slug}.md</span>
@@ -283,6 +409,29 @@ export function TermPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {containingPaths.length > 0 && (
+            <div>
+              <h3 className="sidebar-block-title">收录于专题路线</h3>
+              <div className="sidebar-links">
+                {containingPaths.map((p) => {
+                  const idx = p.steps.findIndex((s) => s.slug === term.slug);
+                  return (
+                    <Link
+                      key={p.id}
+                      to={`/term/${term.slug}?path=${p.id}`}
+                      className="sidebar-term-link"
+                    >
+                      <span className="sidebar-term-title">{p.title}</span>
+                      <span className="sidebar-term-zh">
+                        PATH {p.number} · 第 {idx + 1} / {p.steps.length} 步
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           )}
 

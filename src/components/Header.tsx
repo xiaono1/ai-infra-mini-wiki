@@ -10,6 +10,7 @@ export const GITHUB_REPO_URL = 'https://github.com/xiaono1/ai-infra-mini-wiki';
 export function Header({ onOpenSearch }: HeaderProps) {
   const { pathname } = useLocation();
   const isHome = pathname === '/' || pathname.startsWith('/term/');
+  const isPaths = pathname === '/paths';
   const isGraph = pathname === '/graph';
   const isAbout = pathname === '/about';
 
@@ -26,6 +27,9 @@ export function Header({ onOpenSearch }: HeaderProps) {
         <nav className="header-nav" aria-label="主导航">
           <Link to="/" className={`nav-link ${isHome ? 'active' : ''}`}>
             词典索引
+          </Link>
+          <Link to="/paths" className={`nav-link ${isPaths ? 'active' : ''}`}>
+            专题路线
           </Link>
           <Link to="/graph" className={`nav-link ${isGraph ? 'active' : ''}`}>
             知识图谱

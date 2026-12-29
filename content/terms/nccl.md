@@ -39,4 +39,4 @@ NCCL 根据消息尺寸动态切换三种底层同步协议，在**极低延迟*
 
 - **SM 资源抢占问题**：NCCL 的大部分通信内核本质上是在 GPU SM 上运行的 CUDA Kernel（占用如 4–16 个 SM，称为 `Channels`）。当与计算做 [[comm-comp-overlap|通信计算重叠]] 时，NCCL 通信和 GEMM 矩阵乘会在同一颗 GPU 上争抢 SM 算力！工程师常通过调整 `NCCL_MAX_CTAS` / `NCCL_MIN_CTAS` 或使用支持 Copy Engine / NVLS 的新特性来平衡两者。
 - **万卡集群的“NCCL Watchdog Timeout”噩梦**：大规模训练中最常见的报错就是某个进程卡在 NCCL 集合通信里直至触发看门狗超时（如 10 分钟或 30 分钟）。绝大多数情况并不是 NCCL 本身有 Bug，而是集群中某一台机器发生了硬件掉卡、RDMA 链路闪断、隐性 [[straggler|慢节点]] 或上层代码分支不一致导致的死锁（Desync）。PyTorch Flight Recorder 与 NCCL 调试日志（`NCCL_DEBUG=INFO`）是排障必备手段。
-- **超低延迟推理场景的替代品**：对于单机 8 卡推理极小 Batch 的 TP AllReduce（如几十 KB 激活），NCCL 的通用封装仍有微秒级额外开销，因此 vLLM / SGLang / TensorRT-LLM 普遍实现了基于 NVLink 显存直访的 **Custom AllReduce **（以及 MoE 专用的 **DeepEP**）以在延迟关键路径上进一步压榨微秒。
+- **超低延迟推理场景的替代品**：对于单机 8 卡推理极小 Batch 的 TP AllReduce（如几十 KB 激活），NCCL 的通用封装仍有微秒级额外开销，因此 vLLM / SGLang / TensorRT-LLM 普遍实现了基于 NVLink 显存直访的**Custom AllReduce**（以及 MoE 专用的**DeepEP**）以在延迟关键路径上进一步压榨微秒。

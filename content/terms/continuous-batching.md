@@ -24,16 +24,8 @@ references:
 
 **Continuous Batching（又称 In-Flight Batching 或 Iteration-Level Scheduling）** 将调度决策点从“请求结束”前移到**每一次前向解码步（Iteration）之间**：
 
-```text
-Static Batching (传统静态批):
-Req 1: [P][D][D][EOS] · · · · · · (空等)
-Req 2: [P][D][D][D][D][D][D][EOS]
-Req 3:                           [P][D][D][EOS]  ◄── 被迫苦等
-
-Continuous Batching (连续批处理):
-Slot 1: [P1][D1][D1][EOS][P3][D3][D3][EOS][P4]...
-Slot 2: [P2][D2][D2][D2][D2][D2][D2][EOS][P5]...
-         ▲ 每一步迭代后动态检出完成请求并无缝填入新请求
+```diagram
+continuous-batching
 ```
 
 ### 选择性批处理（Selective Batching）

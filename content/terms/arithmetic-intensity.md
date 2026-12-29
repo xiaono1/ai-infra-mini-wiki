@@ -34,14 +34,13 @@ $$\text{Arithmetic Intensity } (I) = \frac{\text{Total FLOPs}}{\text{Total HBM B
 $$I_{\text{GEMM}} = \frac{2 B K N}{2(BK + KN + BN)} \approx \frac{2 B K N}{2 K N} = B \text{ FLOPs/Byte}$$
 
 **一个震撼而极其有用的工程直觉由此诞生**：
-- 在 BF16 下，对于 Linear 层，**每步处理的有效 Token 数（Batch Size $B$）近似就等于它的计算强度！**
-- **单请求 Decode（$B=1$）**：计算强度仅 **1 FLOP/Byte**，距离 H100 的 295 拐点差了将近 **300 倍**！GPU 99.6% 的算力都在空转等权重从 HBM 搬过来（极度 **Memory-bound**）；
-- **大并发 Decode 或 Prefill（$B \ge 295$）**：一旦批内 Token 数跨过 ~300 门槛，Linear 层立刻跨入 **Compute-bound**，Tensor Core 开始满载轰鸣。
+- 在 BF16 下，对于 Linear 层，**每步处理的有效 Token 数（Batch Size $B$）近似就等于它的计算强度！**- **单请求 Decode（$B=1$）**：计算强度仅**1 FLOP/Byte**，距离 H100 的 295 拐点差了将近**300 倍**！GPU 99.6% 的算力都在空转等权重从 HBM 搬过来（极度**Memory-bound**）；
+- **大并发 Decode 或 Prefill（$B \ge 295$）**：一旦批内 Token 数跨过 ~300 门槛，Linear 层立刻跨入**Compute-bound**，Tensor Core 开始满载轰鸣。
 - 如果把权重从 BF16（2 字节）量化到 INT4（0.5 字节，如 [[post-training-quantization|AWQ]]），分母缩小 4 倍，计算强度立刻提升 4 倍，达到算力饱和所需的临界 Batch Size 也随之降为原来的 1/4！
 
 ### 案例二：Decode 阶段的 Attention 算子
 
-即便把 Batch 堆到 256 让 Linear 层进入 Compute-bound，解码阶段的 **Attention 算子** 依然顽固地停留在 Memory-bound：因为每条请求都有自己独立的 [[kv-cache|KV Cache]]，**无法跨请求共享读取**！
+即便把 Batch 堆到 256 让 Linear 层进入 Compute-bound，解码阶段的 **Attention 算子**依然顽固地停留在 Memory-bound：因为每条请求都有自己独立的 [[kv-cache|KV Cache]]，**无法跨请求共享读取**！
 - 标准 MHA 中，1 个 Query 头读入 1 个 BF16 Key/Value 向量只做 2 次乘加运算，计算强度永远卡死在 **~1 FLOP/Byte**，增大 Batch Size 毫无帮助；
 - 这也从第一性原理彻底解释了为什么 [[gqa-and-mla|GQA 与 MLA]] 如此关键——GQA 让 $g$ 个 Query 头共享读入同一份 K/V，直接把解码 Attention 的计算强度拉高 $g$ 倍；MLA 更是通过低秩压缩与矩阵吸收将单份 KV 访存复用给全部 $n_h$ 个头，一举把长上下文解码推近 Compute-bound！
 

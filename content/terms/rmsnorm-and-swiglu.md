@@ -35,7 +35,7 @@ $$\text{RMSNorm}(x) = \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2 + \epsilon}
 
 ### 2. QK-Norm（查询-键归一化）
 
-在 Q 和 K 做点积注意力之前，分别对每个注意力头的 $Q$ 与 $K$ 向量施加一次 RMSNorm（或 LayerNorm）。这一极小开销的改动能够从根本上限制注意力 Logits 的模长增长，在长上下文训练、多模态混合训练以及 FP8 极低精度训练中显著抑制 **Loss Spike **（如 Qwen3、Gemma 2/3、ViT-22B 均广泛采用）。
+在 Q 和 K 做点积注意力之前，分别对每个注意力头的 $Q$ 与 $K$ 向量施加一次 RMSNorm（或 LayerNorm）。这一极小开销的改动能够从根本上限制注意力 Logits 的模长增长，在长上下文训练、多模态混合训练以及 FP8 极低精度训练中显著抑制 **Loss Spike**（如 Qwen3、Gemma 2/3、ViT-22B 均广泛采用）。
 
 ### 3. SwiGLU（门控线性单元激活）
 
@@ -49,4 +49,4 @@ $$\text{SwiGLU}(x) = \big(\text{SiLU}(x W_{\text{gate}}) \odot (x W_{\text{up}})
 
 - **权重合并与融合**：推理和训练引擎通常把 $W_{\text{gate}}$ 和 $W_{\text{up}}$ 沿输出维拼接为单个大矩阵 `gate_up_proj`，只需启动一次更大规模的 GEMM 即可同时算出两路输出，再配合一个融合的 `SiLU_and_Mul` Kernel 写回结果，减少 Kernel Launch 与 HBM 访存。
 - **激活显存代价**：SwiGLU 引入了额外的门控中间激活张量，反向传播时需要保存用于求导，因此常与 [[activation-checkpointing|选择性激活重计算]] 配合——只丢弃廉价的激活/归一化中间值而在反向时重算，无需重算昂贵的 GEMM。
-- **高精度累加要求**：即便整网采用 BF16/FP8 计算，RMSNorm 内部的平方和归约仍必须在 **FP32** 中累加，否则大维度下会产生严重的精度截断。
+- **高精度累加要求**：即便整网采用 BF16/FP8 计算，RMSNorm 内部的平方和归约仍必须在**FP32** 中累加，否则大维度下会产生严重的精度截断。

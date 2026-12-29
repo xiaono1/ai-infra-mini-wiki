@@ -39,7 +39,7 @@ references:
 
 - **带宽与延迟双模态挑战**：
   - **训练与 Prefill（吞吐优先）**：Token 数量巨大，`All-to-All` 呈大包吞吐特征，需要同时打满机内 [[nvlink-and-nvswitch|NVLink]] 与机间 [[rdma-roce-infiniband|RDMA]] 带宽，避免重复跨机发包（节点内合并转发）。
-  - **Decode 解码（极低延迟优先）**：单步每卡可能只有几十个 Token，此时标准 NCCL 通信启动延迟过高。专用通信库（如 **DeepEP**）绕过常规软件栈，直接通过 GPU 内核触发 IBGDA（InfiniBand GPU Direct Async）单边 RDMA 读写，把跨机 Dispatch/Combine 延迟压低至几十微秒级别。
+  - **Decode 解码（极低延迟优先）**：单步每卡可能只有几十个 Token，此时标准 NCCL 通信启动延迟过高。专用通信库（如**DeepEP**）绕过常规软件栈，直接通过 GPU 内核触发 IBGDA（InfiniBand GPU Direct Async）单边 RDMA 读写，把跨机 Dispatch/Combine 延迟压低至几十微秒级别。
 - **长尾负载与 Dropless vs. Token Dropping**：
   - 早期 MoE 设置固定 Capacity Factor，超额 Token 直接丢弃（Token Dropping），牺牲模型精度换取静态显存与同步时间；
   - 现代框架普遍采用 **Dropless（无丢弃，如 MegaBlocks / Grouped GEMM）** 配合动态均衡路由，不再丢弃 Token，但要求通信层支持变长 `All-to-All-v` 且需警惕极端倾斜下的 [[straggler|长尾卡]] 显存 OOM 风险。

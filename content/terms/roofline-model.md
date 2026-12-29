@@ -31,26 +31,16 @@ references:
 
 $$P_{\text{max}}(I) = \min\big(\pi,\; \beta \cdot I\big)$$
 
-```text
-可达性能 (TFLOPS, 对数轴)
-   ▲
- π ┼               ┌──────────────────────────  Compute-bound (算力屋顶)
-   │             ╱ │  训练 / 长 Prefill / 大 Batch GEMM
-   │           ╱   │
-   │         ╱     │  ← Ridge Point (拐点 I* = π / β)
-   │       ╱       │
-   │     ╱  Memory-bound (带宽斜坡: 斜率 = β)
-   │   ╱    Decode 小 Batch / RMSNorm / RoPE / 朴素 Attention
-   └───────────────┼──────────────────────────► 计算强度 I (FLOPs/Byte, 对数轴)
-                   I*
+```diagram
+roofline
 ```
 
-### 拐点（Ridge Point）$I^* = \pi / \beta$
+### 拐点（Ridge Point）I* = π / β
 
 拐点 $I^*$ 是硬件最关键的“**算力-带宽平衡比**”：
 - **H100 SXM (BF16)**：$I^* = \frac{989 \times 10^{12}}{3.35 \times 10^{12}} \approx \mathbf{295\text{ FLOPs/Byte}}$；
 - **H100 SXM (FP8)**：$I^* = \frac{1979 \times 10^{12}}{3.35 \times 10^{12}} \approx \mathbf{590\text{ FLOPs/Byte}}$；
-- **含义**：每从 HBM 读取 1 字节数据，你的算法至少要做 **295 次 BF16 浮点运算**，才能喂饱 Tensor Core；一旦低于这个阈值，就必然落入左侧的 **Memory-bound 斜坡**。
+- **含义**：每从 HBM 读取 1 字节数据，你的算法至少要做**295 次 BF16 浮点运算**，才能喂饱 Tensor Core；一旦低于这个阈值，就必然落入左侧的**Memory-bound 斜坡**。
 
 ## 工程权衡与实践
 
@@ -62,4 +52,4 @@ Roofline 模型几乎统一解释了整本 AI Infra 词典中所有核心优化�
 2. **位于屋顶区（$I > I^*$，Compute-bound）怎么办？——抬高屋顶 $\pi$ 或逼近屋顶**：
    - 切换至更高理论峰值的数值格式（如 BF16 → [[mixed-precision-fp8|FP8]] / FP4），直接把屋顶抬高 2×–4×；
    - 如果实测点远远落在屋顶下方（既没打满算力也没打满带宽），通常是遭遇了 **Latency-bound / 调度墙**——例如 [[cuda-graph|CPU Kernel Launch 瓶颈]]、小矩阵维度不对齐、通信阻塞未重叠（见 [[comm-comp-overlap|Comm-Comp Overlap]]）或寄存器溢出。
-3. **跨层级 Roofline**：除了 HBM 屋顶，还可以把横轴换成 **NVLink / RDMA 网络通信字节数**，画出“通信 Roofline”，用于定量判断某个并行维度（TP/FSDP/EP）的通信能否被计算彻底掩盖。
+3. **跨层级 Roofline**：除了 HBM 屋顶，还可以把横轴换成**NVLink / RDMA 网络通信字节数**，画出“通信 Roofline”，用于定量判断某个并行维度（TP/FSDP/EP）的通信能否被计算彻底掩盖。

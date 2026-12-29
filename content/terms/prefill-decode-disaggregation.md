@@ -21,7 +21,7 @@ references:
 
 | 维度 | Prefill（预填充） | Decode（自回归解码） |
 | :--- | :--- | :--- |
-| **系统瓶颈** | **Compute-bound **（计算密集，单条长 Prompt 即可打满 Tensor Core） | **Memory-bandwidth bound **（访存密集，需要大 Batch 摊薄权重读取） |
+| **系统瓶颈**|**Compute-bound**（计算密集，单条长 Prompt 即可打满 Tensor Core） |**Memory-bandwidth bound**（访存密集，需要大 Batch 摊薄权重读取） |
 | **核心 SLA 指标** | [[ttft-tpot-itl|TTFT]]（首字延迟） | [[ttft-tpot-itl|TPOT / ITL]]（每字生成间隔） |
 | **理想并行策略** | 低 TP 或适度 TP 降低单请求首字耗时 | 大 DP / 大 [[expert-parallelism|EP]] + 高并发 Batch 榨干显存带宽 |
 
@@ -29,11 +29,10 @@ references:
 
 ## 核心原理
 
-**PD 分离（Prefill-Decode Disaggregation）** 将推理集群逻辑切分为 **Prefill 实例池（P 节点）** 和 **Decode 实例池（D 节点）**：
+**PD 分离（Prefill-Decode Disaggregation）** 将推理集群逻辑切分为**Prefill 实例池（P 节点）** 和**Decode 实例池（D 节点）**：
 
-```text
-用户请求 ──► [Router] ──► [Prefill 节点池] ──(RDMA / NVLink 迁移 KV Cache)──► [Decode 节点池] ──► 流式返回
-                          (算力型 / 低延迟 TP)                                (显存带宽型 / 大 Batch / 大 EP)
+```diagram
+pd-disaggregation
 ```
 
 1. **独立扩缩容与异构硬件配比**：根据线上业务的输入/输出长度比（如长文档总结输入远大于输出，而深度推理 CoT 输出远大于输入），动态调整 P 节点与 D 节点的机器比例（例如 `2P1D` 或 `1P4D`），甚至为 P 节点选高算力卡、为 D 节点选高带宽大显存卡。

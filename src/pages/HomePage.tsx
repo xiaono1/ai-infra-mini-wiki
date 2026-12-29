@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, LayoutGrid, List, Search, X } from 'lucide-react';
-import { ALL_TERMS, searchTerms } from '../data/terms';
+import { ALL_TERMS, TERM_MAP, searchTerms } from '../data/terms';
 import { CATEGORIES, CATEGORY_MAP } from '../data/categories';
+import { READING_PATHS } from '../data/paths';
+import { getReadTerms } from '../data/progress';
 import type { CategoryId } from '../types';
 
 type ViewMode = 'domains' | 'cards' | 'az';
@@ -23,6 +25,8 @@ export function HomePage() {
     () => ALL_TERMS.reduce((acc, t) => acc + t.outlinks.length + t.related.length, 0),
     []
   );
+
+  const readTerms = useMemo(() => getReadTerms(), []);
 
   const groupedByDomain = useMemo(() => {
     return CATEGORIES.map((cat) => ({
@@ -99,6 +103,67 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Curated Reading Paths Strip */}
+      {!query.trim() && selectedCategory === 'all' && (
+        <section className="home-paths-section" aria-label="专题阅读路线">
+          <div className="home-paths-header">
+            <div>
+              <div className="home-paths-eyebrow">READING PATHS · 专题阅读路线</div>
+              <h2 className="home-paths-heading">不知道从哪读起？按主题串起核心概念</h2>
+            </div>
+            <Link to="/paths" className="home-paths-all-link">
+              查看全部路线与进度
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="home-paths-grid">
+            {READING_PATHS.map((path) => {
+              const totalMinutes = path.steps.reduce(
+                (sum, step) => sum + (TERM_MAP[step.slug]?.readingMinutes || 3),
+                0
+              );
+              const readCount = path.steps.filter((s) => readTerms.has(s.slug)).length;
+              const nextStep = path.steps.find((s) => !readTerms.has(s.slug)) || path.steps[0];
+              return (
+                <Link
+                  key={path.id}
+                  to={`/term/${nextStep.slug}?path=${path.id}`}
+                  className="home-path-card"
+                >
+                  <div>
+                    <div className="home-path-top">
+                      <span className="home-path-num">
+                        <span
+                          className="pill-dot"
+                          style={{ backgroundColor: path.accentColor }}
+                        />
+                        PATH {path.number}
+                      </span>
+                      <span className="home-path-meta">
+                        {path.steps.length} 词条 · {totalMinutes} min
+                      </span>
+                    </div>
+                    <h3 className="home-path-title">{path.title}</h3>
+                    <p className="home-path-desc">{path.description}</p>
+                  </div>
+
+                  <div className="home-path-foot">
+                    <span className="home-path-progress">
+                      {readCount > 0 ? `已读 ${readCount}/${path.steps.length}` : path.audience}
+                    </span>
+                    <span className="home-path-go">
+                      {readCount > 0 && readCount < path.steps.length ? '继续阅读' : '开始导读'}
+                      <ArrowRight size={13} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Filter Toolbar */}
       <section className="toolbar-section" aria-label="领域筛选与视图切换">

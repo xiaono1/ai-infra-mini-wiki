@@ -30,18 +30,13 @@ references:
 - **GPipe**：先跑完所有 $m$ 个 Micro-batch 的前向，再统一跑反向。气泡率为 $\frac{p-1}{m+p-1}$，但每个 Stage 必须同时缓存全部 $m$ 个 Micro-batch 的激活，显存压力极大。
 - **1F1B**：进入稳态后，每个 Stage 交替执行“1 次前向 + 1 次反向”，算完反向立刻释放该 Micro-batch 的激活，将峰值激活显存上限从 $O(m)$ 压降至 $O(p)$。
 
-```text
-1F1B 稳态示意 (p=4 Stage):
-Stage 0: F1 F2 F3 F4 | B1 F5 B2 F6 | B3 B4 B5 B6
-Stage 1:    F1 F2 F3 | B1 F4 B2 F5 | B3 F6 B4 B5 B6
-Stage 2:       F1 F2 | B1 F3 B2 F4 | B3 F5 B4 F6 B5 B6
-Stage 3:          F1 | B1 F2 B2 F3 | B3 F4 B4 F5 B5 F6 B6
-         ▲ Warmup ▲    ▲ Steady ▲     ▲ Cooldown ▲
+```diagram
+pipeline-1f1b
 ```
 
 ### 2. Interleaved 1F1B（虚拟阶段交错）
 
-让每张卡不再只持有 1 个连续大块，而是持有 $v$ 个更小的非连续 **Virtual Stage **（如卡 0 负责第 1–2 层和第 9–10 层）。气泡率可缩小为原来的 $1/v$：
+让每张卡不再只持有 1 个连续大块，而是持有 $v$ 个更小的非连续 **Virtual Stage**（如卡 0 负责第 1–2 层和第 9–10 层）。气泡率可缩小为原来的 $1/v$：
 
 $$\text{Bubble Ratio}_{\text{Interleaved}} = \frac{p - 1}{v \cdot m + p - 1}$$
 

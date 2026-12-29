@@ -23,14 +23,14 @@ references:
 
 ## 核心原理
 
-**Activation Checkpointing（又称 Gradient Checkpointing 或 Rematerialization）** 的核心思想是经典的 **“以时间换空间（Compute-for-Memory Trade-off）”**：
+**Activation Checkpointing（又称 Gradient Checkpointing 或 Rematerialization）** 的核心思想是经典的 **「以时间换空间（Compute-for-Memory Trade-off）」**：
 
 ### 1. 全量层检查点（Full Checkpointing）
 
 前向传播经过一个 Transformer Block 时，只保留该层最开头的输入张量（Checkpoint），内部所有子层产生的中间激活全部立即释放。等到反向传播流回该层时，从保存的输入出发再重跑一遍该层的前向，恢复出全部中间激活用于求导。
 
 - **显存收益**：激活显存从与层数 $L$ 线性相关骤降为只需保留 $L$ 个边界输入（或分段做到 $O(\sqrt{L})$）；
-- **算力代价**：由于多跑了一遍前向，单步总计算量从常规的 $3\times$ 前向（1 前向 + 2 反向）增加到 $4\times$ 前向，带来约 **33% 的额外计算耗时 **（这也是 [[mfu-and-hfu|HFU 与 MFU 出现显著差值]] 的主要来源）。
+- **算力代价**：由于多跑了一遍前向，单步总计算量从常规的 $3\times$ 前向（1 前向 + 2 反向）增加到 $4\times$ 前向，带来约**33% 的额外计算耗时**（这也是 [[mfu-and-hfu|HFU 与 MFU 出现显著差值]] 的主要来源）。
 
 ### 2. 选择性激活重计算（Selective Activation Recomputation）
 
@@ -38,7 +38,7 @@ Megatron-LM 的深入剖析指出，并非所有算子都值得重算——不�
 - **Linear GEMM 层**：计算量极重（占整网绝大部分 FLOPs），但需要保存的输入激活相对较小；
 - **Attention 核心、Dropout、[[rmsnorm-and-swiglu|RMSNorm / SwiGLU]] 逐元素操作**：计算量极轻（或本身受限于显存带宽），却会产生极其庞大的中间激活张量！
 
-因此，**选择性重计算**只丢弃并重算这些“占显存大、重算极便宜”的算子，而完整保留昂贵大矩阵乘法的激活。最终可以用 **不到 5%–10% 的额外算力开销**，削减 **70% 以上** 的激活显存。
+因此，**选择性重计算**只丢弃并重算这些“占显存大、重算极便宜”的算子，而完整保留昂贵大矩阵乘法的激活。最终可以用**不到 5%–10% 的额外算力开销**，削减**70% 以上** 的激活显存。
 
 ## 工程权衡与实践
 

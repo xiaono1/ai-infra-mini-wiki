@@ -25,12 +25,8 @@ references:
 
 Megatron-LM 提出的经典切分策略巧妙地利用线性代数的分块乘法，避免在两个相邻线性层之间插入冗余通信：
 
-```text
-MLP 块:  Y = GeLU(X · A) · B
-
-1) A 按列切分 [A1 | A2]  ──►  GPU 0 算 GeLU(X·A1),  GPU 1 算 GeLU(X·A2)  (无通信!)
-2) B 按行切分 [B1 / B2]  ──►  GPU 0 算 Y1·B1,        GPU 1 算 Y2·B2
-3) 跨卡 AllReduce(Sum)   ──►  Y = Y1·B1 + Y2·B2
+```diagram
+tensor-parallel
 ```
 
 - **Attention 块同理**：$W_Q, W_K, W_V$ 按多头维度做列切分，各卡独立完成各自注意力头的计算（零通信），最后输出投影 $W_O$ 按行切分并执行一次 `AllReduce`。
@@ -44,6 +40,6 @@ MLP 块:  Y = GeLU(X · A) · B
 
 ## 工程权衡与实践
 
-- **强依赖节点内高带宽互联**：TP 通信位于每一层的前向/反向关键路径上，通信频次极高且同步敏感。工程铁律是 **TP 严格限制在单机 [[nvlink-and-nvswitch|NVLink / NVSwitch]] 域内 **（如 8 卡机器上 $\text{TP} \le 8$），跨机走 RDMA 跑 TP 会导致通信严重拖垮 [[mfu-and-hfu|MFU]]。
+- **强依赖节点内高带宽互联**：TP 通信位于每一层的前向/反向关键路径上，通信频次极高且同步敏感。工程铁律是**TP 严格限制在单机 [[nvlink-and-nvswitch|NVLink / NVSwitch]] 域内**（如 8 卡机器上 $\text{TP} \le 8$），跨机走 RDMA 跑 TP 会导致通信严重拖垮 [[mfu-and-hfu|MFU]]。
 - **推理场景的加速利器**：在推理服务中，TP 直接把权重读取带宽放大 $N_{\text{TP}}$ 倍，是降低首字延迟（TTFT）与生成延迟（TPOT）最直接的手段；但切分过细（如小模型强行 TP=8）会让矩阵变窄、GPU Tensor Core 利用率骤降且 AllReduce 固定延迟占比升高。
 - **与 GQA 的头数约束**：使用 [[gqa-and-mla|GQA]] 时，如果 TP 路数超过 KV 头数 $n_{kv}$（例如 $n_{kv}=8$ 却跑 TP=16），多卡不得不重复保存相同 KV 头，削弱了显存收益。

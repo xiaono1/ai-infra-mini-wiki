@@ -20,9 +20,7 @@ references:
 任何单一并行维度在扩展到数百张以上 GPU 时都会撞上各自的物理墙：
 - **纯 DP / [[zero-and-fsdp|FSDP]]**：受限于全局 Batch Size 上限与超大跨机 `AllGather` 通信；
 - **纯 [[tensor-parallelism|TP]]**：强绑定机内高带宽互联，超过 8 卡跨机即性能崩塌；
-- **纯 [[pipeline-parallelism|PP]]**：阶段过多会导致流水线气泡暴涨，且要求极多 Micro-batch 填满管道。
-
-**3D 并行（以及纳入 CP、EP 后的 4D/5D 并行）** 通过把不同通信特征的并行维度精准映射到集群的物理网络层级上，使总 GPU 数等于各维度之积：
+- **纯 [[pipeline-parallelism|PP]]**：阶段过多会导致流水线气泡暴涨，且要求极多 Micro-batch 填满管道。**3D 并行（以及纳入 CP、EP 后的 4D/5D 并行）** 通过把不同通信特征的并行维度精准映射到集群的物理网络层级上，使总 GPU 数等于各维度之积：
 
 $$N_{\text{GPU}} = N_{\text{TP}} \times N_{\text{CP}} \times N_{\text{PP}} \times N_{\text{DP}}$$
 
@@ -47,8 +45,8 @@ $$N_{\text{GPU}} = N_{\text{TP}} \times N_{\text{CP}} \times N_{\text{PP}} \time
 
 ### 实战参考案例
 
-- **Llama 3 405B（16K H100）**：采用 **4D 并行** —— `TP=8`（占满单机 8 卡 NVLink）× `CP=1`（长文本阶段升至 `CP=16`）× `PP=16` × `DP(FSDP)=128`。
-- **DeepSeek-V3 671B MoE（2048 H800）**：由于单机带宽受限且模型为细粒度 MoE，干脆采用 **`TP=1`**（彻底免去昂贵的 TP 同步通信），以 `PP=16` × `EP=64`（跨 8 节点）× `ZeRO-1 DP` 跑出极高硬件利用率。
+- **Llama 3 405B（16K H100）**：采用**4D 并行** —— `TP=8`（占满单机 8 卡 NVLink）× `CP=1`（长文本阶段升至 `CP=16`）× `PP=16` × `DP(FSDP)=128`。
+- **DeepSeek-V3 671B MoE（2048 H800）**：由于单机带宽受限且模型为细粒度 MoE，干脆采用 **`TP=1`** （彻底免去昂贵的 TP 同步通信），以 `PP=16` × `EP=64`（跨 8 节点）× `ZeRO-1 DP` 跑出极高硬件利用率。
 
 ## 工程权衡与实践
 

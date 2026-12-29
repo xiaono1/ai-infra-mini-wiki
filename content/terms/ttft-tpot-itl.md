@@ -30,7 +30,7 @@ references:
 ### 1. TTFT（Time To First Token，首字延迟）
 
 从请求进入推理系统（含排队时间）到生成并吐出**第 1 个输出 Token** 的时间。
-- **物理决定因素**：排队等待时间 + 整个输入 Prompt 的 **Prefill 计算耗时 **（长上下文下通常为 Compute-bound）。
+- **物理决定因素**：排队等待时间 + 整个输入 Prompt 的**Prefill 计算耗时**（长上下文下通常为 Compute-bound）。
 - **核心优化手段**：[[prefix-caching|Prefix Caching]]（命中直接跳过 Prefill）、增加 [[tensor-parallelism|TP]] 或 [[context-parallelism|CP]]、以及通过 [[prefill-decode-disaggregation|PD 分离]] 消除 Decode 队列干扰。
 
 ### 2. TPOT（Time Per Output Token，单输出词元平均耗时）
@@ -45,8 +45,8 @@ $$\text{TPOT} = \frac{T_{\text{E2E}} - \text{TTFT}}{N_{\text{output\_tokens}} - 
 ### 3. ITL（Inter-Token Latency，词间延迟）
 
 连续两个输出 Token 之间的**瞬时时间间隔**。
-- **为什么有了 TPOT 还要看 ITL？** TPOT 是整条请求的平均值，会掩盖中途的剧烈卡顿！例如某次回复平均 TPOT 是 30 ms，但中途因为别的用户的超长 Prompt 插队做 Prefill，导致某两个字之间卡住了 **800 ms**——平均数看着很美，用户体感极差。
-- **监控重点**：工程上重点盯 **P95 / P99 ITL**，核心治理工具是 [[chunked-prefill|Chunked Prefill]] 与 [[prefill-decode-disaggregation|PD 分离]]。
+- **为什么有了 TPOT 还要看 ITL？**TPOT 是整条请求的平均值，会掩盖中途的剧烈卡顿！例如某次回复平均 TPOT 是 30 ms，但中途因为别的用户的超长 Prompt 插队做 Prefill，导致某两个字之间卡住了**800 ms**——平均数看着很美，用户体感极差。
+- **监控重点**：工程上重点盯**P95 / P99 ITL**，核心治理工具是 [[chunked-prefill|Chunked Prefill]] 与 [[prefill-decode-disaggregation|PD 分离]]。
 
 ## 工程权衡与实践：吞吐 vs. 延迟的帕累托前沿
 
